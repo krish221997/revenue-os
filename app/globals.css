@@ -1,26 +1,352 @@
-@import "tailwindcss";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ============================================================================
+ * REVENUE OS — DESIGN TOKENS
+ *
+ * Palette aligned with the One design system used in core-ui:
+ *   • Hue 60 (warm yellow-green) at very low saturation → "ivory" feel
+ *   • Charcoal scale for surfaces, never pure black
+ *   • Ivory off-whites for text, never harsh #fff
+ *   • Brand yellow (#F3C747) and focus blue (#62A9F1) used sparingly
+ *
+ * Components MUST use semantic Tailwind classes (`bg-card`, `text-foreground`,
+ * `border-border`) — never hex literals or alpha-percent guesses.
+ * ========================================================================= */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
+  /* ── SHARED tokens (theme-independent) ─────────────────────────── */
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --radius-sm:           4px;
+    --radius-md:           8px;
+    --radius-lg:           14px;
+    --radius-xl:           20px;
+    --radius-full:         999px;
+
+    --spacing-unit:        4px;
+
+    --font-sans:           var(--font-geist-sans), system-ui, -apple-system,
+                           "Segoe UI", Roboto, sans-serif;
+    --font-mono:           var(--font-geist-mono), "SF Mono", Menlo, monospace;
+
+    /* Brand colors are mode-independent */
+    --brand-yellow:        45 88% 62%;        /* #F3C747 */
+    --brand-yellow-light:  42 87% 91%;        /* #FCF0D4 */
+    --brand-focus:         210 84% 66%;       /* #62A9F1 */
+    --brand-alert:         5 57% 54%;         /* #CD5247 */
+  }
+
+  /* ── DARK theme (default) — One charcoal/ivory dark mode ──────── */
+  :root,
+  .dark {
+    /* Surfaces — warm charcoal, never pure black */
+    --background:          0 0% 10%;          /* #191919 page floor */
+    --background-secondary: 60 1% 14%;        /* #232322 */
+    --background-tertiary: 60 1% 17%;         /* #2D2D2C */
+
+    --card:                60 1% 17%;         /* #2D2D2C */
+    --card-elevated:       60 2% 25%;         /* #40403E */
+    --card-hover:          60 1% 21%;
+    --card-subtle:         60 1% 14%;
+
+    /* Text scale — ivory off-whites */
+    --foreground:          60 23% 97%;        /* #FAFAF7 ivory */
+    --text-primary:        60 23% 97%;
+    --text-secondary:      60 3% 74%;         /* #BFBFBB */
+    --text-muted:          60 1% 57%;         /* #92928F */
+    --text-subtle:         60 2% 39%;         /* #656562 */
+
+    /* Borders — warm charcoal scale */
+    --border:              60 2% 25%;         /* #40403E */
+    --border-secondary:    60 2% 39%;         /* #656562 */
+    --border-strong:       60 2% 39%;
+    --border-active:       45 88% 62%;        /* brand yellow on focus */
+
+    --input:               60 1% 17%;
+    --input-hover:         60 2% 25%;
+    --ring:                210 84% 66%;       /* focus blue */
+
+    /* Accent / hover */
+    --accent:              60 2% 25%;
+    --accent-foreground:   60 23% 97%;
+
+    /* Status — calm dark-mode tints */
+    --success:             142 71% 45%;       /* #16A34A green-500-ish */
+    --success-muted:       142 50% 14%;       /* dark green tint bg */
+    --success-foreground:  142 71% 60%;
+    --warning:             38 92% 50%;
+    --warning-muted:       31 100% 10%;
+    --warning-foreground:  40 91% 60%;
+    --info:                210 84% 66%;
+    --info-muted:          213 59% 15%;
+    --info-foreground:     210 67% 70%;
+    --destructive:         5 57% 54%;
+    --destructive-muted:   351 37% 14%;
+    /* Foreground used on `bg-destructive` (red button) — must be near-white
+       for legibility. Pink-on-red (the previous value) was unreadable. */
+    --destructive-foreground: 60 23% 97%;
+
+    /* Highlight (used inside box-shadow for refractive glass) */
+    --highlight-inner:     0 0% 100%;
+
+    /* Glass — borrowed from core-ui's link-card overlay style */
+    --glass-bg:            25, 25, 25;
+    --glass-bg-alpha:      0.7;
+    --glass-border:        255, 255, 255;
+    --glass-border-alpha:  0.08;
+    --glass-blur:          blur(40px) saturate(1.5);
+
+    /* shadcn-compatible aliases — values are HSL triples, no hsl()
+       wrapper, because Tailwind utilities like `bg-primary` apply
+       hsl(var(--primary) / <alpha>) themselves. */
+    --muted:               var(--card);
+    --muted-foreground:    var(--text-muted);
+    --primary:             var(--text-primary);     /* white-on-dark */
+    --primary-foreground:  var(--background);
+    --secondary:           var(--card-elevated);
+    --secondary-foreground: var(--text-primary);
+    --accent-foreground:   var(--text-primary);
+    --ring:                var(--brand-focus);
+    --interactive:         var(--brand-focus);      /* checked state */
+    --interactive-foreground: 0 0% 100%;
+    --overlay:             0 0% 0%;
+  }
+
+  /* ── LIGHT theme — One ivory/charcoal light mode ─────────────────
+   *
+   *  Surface hierarchy (premium light-mode rule):
+   *    page              warm off-white  60 18% 96%
+   *    header chrome     slightly darker tinted  60 14% 94%
+   *    card              PURE white  0 0% 100%       (brighter than page → reads as elevated)
+   *    card-elevated     gentle gray  60 8% 95%
+   *
+   *  Cards must be brighter than the page, otherwise they look
+   *  recessed instead of lifted. The page tint (warm off-white,
+   *  not #FFF) is what makes white cards pop.
+   */
+  .light {
+    --background:          60 18% 96%;        /* #F5F4EF warm off-white page */
+    --background-secondary: 60 14% 94%;       /* #EEEDE6 header chrome */
+    --background-tertiary: 60 12% 90%;        /* #E4E3DC */
+
+    --card:                0 0% 100%;         /* pure white cards */
+    --card-elevated:       60 8% 95%;         /* #F2F1ED gentle */
+    --card-hover:          60 8% 92%;
+    --card-subtle:         60 14% 94%;        /* matches header chrome */
+
+    --foreground:          0 0% 10%;          /* #191919 */
+    --text-primary:        0 0% 10%;
+    --text-secondary:      60 2% 39%;         /* #656562 */
+    --text-muted:          60 1% 57%;         /* #92928F */
+    --text-subtle:         60 3% 74%;         /* #BFBFBB */
+
+    --border:              60 6% 88%;         /* #E2E1DC slightly stronger */
+    --border-secondary:    60 3% 74%;
+    --border-strong:       60 3% 74%;
+    --border-active:       45 88% 62%;
+
+    --input:               60 14% 94%;
+    --input-hover:         60 12% 90%;
+    --ring:                210 84% 66%;
+
+    --accent:              60 8% 92%;
+    --accent-foreground:   0 0% 10%;
+
+    --success:             142 71% 36%;
+    --success-muted:       142 76% 92%;
+    --success-foreground:  142 60% 30%;
+    --warning:             38 92% 40%;
+    --warning-muted:       45 93% 90%;
+    --warning-foreground:  38 92% 35%;
+    --info:                210 84% 50%;
+    --info-muted:          213 90% 93%;
+    --info-foreground:     213 70% 40%;
+    --destructive:         5 57% 54%;
+    --destructive-muted:   0 86% 95%;
+    /* Same near-white token as dark mode — red surface always wants
+       light text for legibility, regardless of page theme. */
+    --destructive-foreground: 60 23% 97%;
+
+    --highlight-inner:     0 0% 0%;
+
+    --glass-bg:            255, 255, 255;
+    --glass-bg-alpha:      0.92;
+    --glass-border:        216, 215, 210;
+    --glass-border-alpha:  0.5;
+    --glass-blur:          blur(24px) saturate(1.8);
+
+    /* shadcn-compatible aliases — light variant */
+    --muted:               var(--card);
+    --muted-foreground:    var(--text-muted);
+    --primary:             var(--text-primary);
+    --primary-foreground:  var(--background);
+    --secondary:           var(--card-elevated);
+    --secondary-foreground: var(--text-primary);
+    --accent-foreground:   var(--text-primary);
+    --ring:                var(--brand-focus);
+    --interactive:         var(--brand-focus);
+    --interactive-foreground: 0 0% 100%;
+    --overlay:             0 0% 0%;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ============================================================================
+ * APP CHROME
+ * ========================================================================= */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    /* Keep html at default 16px so rem-based utilities (h-14, w-12, etc.)
+       resolve correctly. Body sets the visible base size. */
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  body {
+    height: 100vh;
+    overflow: hidden;
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+}
+
+/* ============================================================================
+ * REUSABLE PRIMITIVES
+ * ========================================================================= */
+
+@layer components {
+  /* Real glass — per the one-design-system link-card recipe */
+  .glass {
+    background: rgba(var(--glass-bg), var(--glass-bg-alpha));
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid rgba(var(--glass-border), var(--glass-border-alpha));
+  }
+
+  /* Surface elevation — adds a soft inner highlight on the top edge so
+     the surface reads as lit-from-within. Use on cards + chips. */
+  .surface-card {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow:
+      inset 0 1px 0 hsl(var(--highlight-inner) / 0.04),
+      0 1px 0 hsl(var(--highlight-inner) / 0.02),
+      0 8px 24px -16px hsl(0 0% 0% / 0.5);
+  }
+
+  /* Atmosphere — minimal, premium. No neon. Two grain modes:
+     overlay for dark surfaces, multiply for light paper. */
+  .atmosphere-grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0.025;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  .light .atmosphere-grain {
+    /* On paper-white the dark-mode overlay blend is invisible — switch
+       to multiply with stronger opacity so it reads as warm fiber. */
+    opacity: 0.06;
+    mix-blend-mode: multiply;
+  }
+
+  .atmosphere-ambient {
+    position: fixed;
+    inset: -20%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(40px);
+    background:
+      radial-gradient(50% 35% at 50% 30%, hsl(var(--brand-yellow) / 0.05), transparent 70%),
+      radial-gradient(40% 30% at 85% 75%, hsl(var(--brand-focus) / 0.05), transparent 70%);
+    animation: drift 32s ease-in-out infinite alternate;
+  }
+  .light .atmosphere-ambient {
+    /* Light-mode atmosphere: a soft warm wash from top-center +
+       a faint cool radial in the lower-right corner. Stronger
+       opacity than dark because the page tint is brighter. */
+    filter: blur(80px);
+    background:
+      radial-gradient(60% 50% at 50% -10%, hsl(var(--brand-yellow) / 0.18), transparent 70%),
+      radial-gradient(45% 40% at 92% 88%, hsl(var(--brand-focus) / 0.10), transparent 70%);
+  }
+
+  /* Listening scan-line — a soft horizontal sweep across the viewport
+     while the agent is actively listening. Slow on purpose so it
+     reads as confident ambient awareness, not a scanner. */
+  .atmosphere-scanline {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 45%,
+      hsl(var(--brand-focus) / 0.06) 48%,
+      hsl(var(--brand-focus) / 0.18) 50%,
+      hsl(var(--brand-focus) / 0.06) 52%,
+      transparent 55%,
+      transparent 100%
+    );
+    background-size: 100% 220vh;
+    transition: opacity 600ms ease-out;
+  }
+  .atmosphere-scanline[data-active="true"] {
+    opacity: 1;
+    animation: scan 3.4s linear infinite;
+  }
+
+  /* Shimmering text used for in-flight state labels */
+  .text-shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--text-secondary)) 0%,
+      hsl(var(--text-primary)) 50%,
+      hsl(var(--text-secondary)) 100%
+    );
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 2.4s linear infinite;
+  }
+}
+
+@keyframes drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(2%, -1%) scale(1.04); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes scan {
+  0%   { background-position: 0 -110vh; }
+  100% { background-position: 0 110vh; }
 }
